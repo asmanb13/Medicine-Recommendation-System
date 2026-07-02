@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Medicine Recommendation System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:   #0D1B40;
+      --teal:   #0891B2;
+      --tealLt: #E0F4FA;
+      --mint:   #02C39A;
+      --white:  #FFFFFF;
+      --off:    #F8FAFC;
+      --gray50: #F1F5F9;
+      --gray2:  #E2E8F0;
+      --gray6:  #64748B;
+      --dark:   #1E293B;
+      --amber:  #F59E0B;
+      --red:    #DC2626;
+      --redLt:  #FEE2E2;
+      --greenLt:#DCFCE7;
+      --green:  #16A34A;
+      --shadow: 0 4px 24px rgba(0,0,0,.08);
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg,#EFF6FF 0%,#F0FDF4 100%);
+      min-height: 100vh;
+      color: var(--dark);
+    }
+
+    /* ─ Header ─ */
+    header {
+      background: linear-gradient(135deg,var(--navy),#1E3A8A);
+      color: #fff;
+      padding: 1.2rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      box-shadow: 0 2px 16px rgba(13,27,64,.4);
+    }
+    .logo {
+      width:46px; height:46px; border-radius:12px;
+      background: rgba(255,255,255,.15);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.5rem;
+    }
+    header h1 { font-size:1.5rem; font-weight:700; }
+    header p  { font-size:.82rem; opacity:.75; margin-top:2px; }
+
+    /* ─ Layout ─ */
+    .container { max-width:1200px; margin:0 auto; padding:1.8rem 1.4rem; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; }
+    @media(max-width:760px){ .grid{grid-template-columns:1fr;} }
+
+    
+
+    /* ─ Disclaimer ─ */
+    .disclaimer {
+      background:#FEF9C3; border-left:4px solid var(--amber);
+      padding:.7rem 1rem; border-radius:0 8px 8px 0;
+      font-size:.82rem; color:#713F12; margin-bottom:1.4rem;
+    }
+
+    /* ─ Card ─ */
+    .card {
+      background:#fff; border-radius:var(--radius);
+      box-shadow:var(--shadow); padding:1.4rem;
+    }
+    .card-title {
+      font-size:.95rem; font-weight:600;
+      margin-bottom:.9rem; display:flex;
+      align-items:center; gap:.45rem; color:var(--dark);
+    }
+
+    /* ─ Search ─ */
+    .search-input {
+      width:100%; padding:.65rem 1rem;
+      border:2px solid var(--gray2); border-radius:8px;
+      font-size:.92rem; outline:none;
+      transition:border-color .2s; margin-bottom:.75rem;
+      font-family:inherit;
+    }
+    .search-input:focus { border-color:var(--teal); }
+
+    /* ─ Symptom tags ─ */
+    .symptom-list {
+      max-height:300px; overflow-y:auto;
+      display:flex; flex-wrap:wrap; gap:.4rem;
+    }
+    .sym-tag {
+      padding:.28rem .7rem; background:var(--gray50);
+      border:2px solid var(--gray2); border-radius:20px;
+      font-size:.78rem; cursor:pointer;
+      transition:all .14s; user-select:none;
+    }
+    .sym-tag:hover { border-color:var(--teal); background:var(--tealLt); }
+    .sym-tag.sel   { background:var(--teal); color:#fff; border-color:var(--teal); }
+
+    /* ─ Selected pills ─ */
+    .sel-area {
+      min-height:58px; background:var(--off);
+      border:2px dashed var(--gray2); border-radius:10px;
+      padding:.65rem; display:flex; flex-wrap:wrap;
+      gap:.38rem; align-content:flex-start; margin:1rem 0;
+    }
+    .placeholder { color:var(--gray6); font-size:.83rem; width:100%; text-align:center; margin-top:.4rem; }
+    .pill {
+      display:flex; align-items:center; gap:.28rem;
+      padding:.22rem .6rem; background:var(--teal);
+      color:#fff; border-radius:20px; font-size:.78rem;
+    }
+    .pill button {
+      background:none; border:none; color:#fff;
+      cursor:pointer; font-size:.95rem; opacity:.8;
+    }
+    .pill button:hover { opacity:1; }
+
+    /* ─ Buttons ─ */
+    .btn-predict {
+      width:100%; padding:.8rem;
+      background:linear-gradient(135deg,var(--teal),#0369A1);
+      color:#fff; border:none; border-radius:10px;
+      font-size:.97rem; font-weight:600; cursor:pointer;
+      transition:opacity .2s, transform .1s; font-family:inherit;
+    }
+    .btn-predict:hover   { opacity:.9; }
+    .btn-predict:active  { transform:scale(.98); }
+    .btn-predict:disabled{ opacity:.5; cursor:not-allowed; }
+    .btn-clear {
+      width:100%; margin-top:.55rem; padding:.58rem;
+      background:none; border:2px solid var(--gray2);
+      border-radius:10px; font-size:.88rem; cursor:pointer;
+      color:var(--gray6); transition:all .15s; font-family:inherit;
+    }
+    .btn-clear:hover { border-color:var(--red); color:var(--red); }
+
+    /* ─ Error box ─ */
+    .err {
+      display:none; background:var(--redLt); color:var(--red);
+      padding:.7rem 1rem; border-radius:8px;
+      font-size:.88rem; margin-top:.55rem;
+    }
+
+    /* ─ Spinner ─ */
+    .spinner { display:none; text-align:center; padding:2.5rem; }
+    .spinner::after {
+      content:""; display:inline-block; width:38px; height:38px;
+      border:4px solid var(--gray2); border-top-color:var(--teal);
+      border-radius:50%; animation:spin .75s linear infinite;
+    }
+    @keyframes spin { to{ transform:rotate(360deg); } }
+
+    /* ─ Results ─ */
+    #results { display:none; }
+    .disease-banner {
+      background:linear-gradient(135deg,var(--navy),#1E3A8A);
+      color:#fff; border-radius:var(--radius);
+      padding:1.3rem 1.5rem; display:flex;
+      justify-content:space-between; align-items:center;
+      margin-bottom:1.1rem; flex-wrap:wrap; gap:.8rem;
+    }
+    .disease-name  { font-size:1.35rem; font-weight:700; }
+    .conf-badge    {
+      background:rgba(255,255,255,.18); padding:.35rem .85rem;
+      border-radius:20px; font-size:.88rem; font-weight:600;
+    }
+    .sev-badge {
+      display:inline-block; padding:.28rem .8rem;
+      border-radius:20px; font-size:.82rem; font-weight:600; margin-top:.35rem;
+    }
+    .sev-Low      { background:var(--greenLt); color:var(--green); }
+    .sev-Moderate { background:#FEF9C3;        color:#92400E; }
+    .sev-High     { background:var(--redLt);   color:var(--red); }
+
+    .section { margin-bottom:1.1rem; }
+    .section h3 {
+      font-size:.82rem; font-weight:600; color:var(--gray6);
+      text-transform:uppercase; letter-spacing:.05em; margin-bottom:.5rem;
+    }
+    .section p { font-size:.92rem; line-height:1.65; color:var(--dark); }
+
+    .tag-list { display:flex; flex-wrap:wrap; gap:.38rem; }
+    .itag {
+      padding:.26rem .7rem; border-radius:20px;
+      font-size:.8rem; font-weight:500;
+    }
+    .t-prec { background:#FEF3C7; color:#92400E; }
+    .t-med  { background:var(--tealLt); color:#0C4A6E; }
+    .t-diet { background:var(--greenLt); color:#166534; }
+
+    /* ─ Alternatives ─ */
+    .alt-row {
+      display:flex; align-items:center; gap:.65rem;
+      padding:.45rem .65rem; background:var(--gray50);
+      border-radius:8px; margin-bottom:.38rem; font-size:.85rem;
+    }
+    .alt-name { min-width:155px; font-weight:500; }
+    .alt-bar  {
+      flex:1; height:6px; background:var(--gray2);
+      border-radius:3px; overflow:hidden;
+    }
+    .alt-fill { height:100%; background:var(--teal); border-radius:3px; transition:width .8s; }
+    .alt-prob { min-width:40px; text-align:right; color:var(--gray6); }
+
+    /* ─ Placeholder ─ */
+    #placeholder {
+      text-align:center; padding:3rem 1.5rem; color:var(--gray6);
+    }
+    #placeholder .ph-icon { font-size:3rem; margin-bottom:1rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">💊</div>
+  <div>
+    <h1>MediPredict</h1>
+    <p>AI-Powered Medicine Recommendation System &nbsp;·&nbsp; Manipal University Jaipur</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="disclaimer">
+    ⚠️ <strong>Medical Disclaimer:</strong> This system is for educational and informational
+    purposes only. Always consult a qualified healthcare professional for medical advice, diagnosis, or treatment.
+  </div>
+
+  <div class="grid">
+
+    <!-- LEFT – Symptom selection ────────────────────────────────────── -->
+    <div>
+      <div class="card">
+        <div class="card-title">🔍 Select Your Symptoms</div>
+        <input class="search-input" id="searchInput" type="text"
+               placeholder="Search symptoms (e.g. headache, fever…)" />
+        <div class="symptom-list" id="symptomList">
+          {% for sym in symptoms %}
+          <div class="sym-tag" data-sym="{{ sym|lower|replace(' ','_') }}"
+               onclick="toggleSym(this)">{{ sym }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.1rem;">
+        <div class="card-title">✅ Selected Symptoms</div>
+        <div class="sel-area" id="selArea">
+          <span class="placeholder" id="noSym">No symptoms selected yet</span>
+        </div>
+        <div class="err" id="errBox"></div>
+        <button class="btn-predict" id="predictBtn" onclick="predict()">🔬 Predict Disease</button>
+        <button class="btn-clear" onclick="clearAll()">✕ Clear All</button>
+      </div>
+    </div>
+
+    <!-- RIGHT – Results ──────────────────────────────────────────────── -->
+    <div>
+      <div class="spinner"  id="spinner"></div>
+      <div id="results">
+
+        <div class="disease-banner">
+          <div>
+            <div style="font-size:.8rem;opacity:.75;margin-bottom:.25rem;">Predicted Disease</div>
+            <div class="disease-name" id="diseaseName"></div>
+            <span class="sev-badge" id="sevBadge"></span>
+          </div>
+          <div class="conf-badge" id="confBadge"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:1.1rem;">
+          <div class="section">
+            <h3>📋 Description</h3>
+            <p id="descText"></p>
+          </div>
+          <div class="section">
+            <h3>⚠️ Precautions</h3>
+            <div class="tag-list" id="precTags"></div>
+          </div>
+          <div class="section">
+            <h3>💊 Medications</h3>
+            <div class="tag-list" id="medTags"></div>
+          </div>
+          <div class="section">
+            <h3>🥗 Recommended Diet</h3>
+            <div class="tag-list" id="dietTags"></div>
+          </div>
+          <div class="section" style="margin-bottom:0;">
+            <h3>🏃 Workout / Exercise</h3>
+            <p id="workoutText" style="font-size:.88rem;color:var(--gray6);"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📊 Top 3 Predictions</div>
+          <div id="altList"></div>
+        </div>
+      </div>
+
+      <div id="placeholder" class="card">
+        <div class="ph-icon">🩺</div>
+        <p style="font-size:.97rem;font-weight:500;">Select symptoms on the left</p>
+        <p style="font-size:.83rem;margin-top:.4rem;">
+          Then click <strong>Predict Disease</strong> to get recommendations
+        </p>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+</div><!-- /container -->
+
+<script>
+  const selected = new Set();
+
+  // Search filter
+  document.getElementById("searchInput").addEventListener("input", function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll(".sym-tag").forEach(t => {
+      t.style.display = t.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+
+  // Toggle symptom
+  function toggleSym(el) {
+    const sym = el.dataset.sym;
+    if (selected.has(sym)) { selected.delete(sym); el.classList.remove("sel"); }
+    else                    { selected.add(sym);    el.classList.add("sel"); }
+    renderPills();
+  }
+
+  function renderPills() {
+    const area = document.getElementById("selArea");
+    area.innerHTML = "";
+    if (!selected.size) {
+      area.innerHTML = '<span class="placeholder" id="noSym">No symptoms selected yet</span>';
+      return;
+    }
+    selected.forEach(sym => {
+      const p = document.createElement("div");
+      p.className = "pill";
+      p.innerHTML = `<span>${sym.replace(/_/g," ")}</span>
+                     <button onclick="removeSym('${sym}')">×</button>`;
+      area.appendChild(p);
+    });
+  }
+
+  function removeSym(sym) {
+    selected.delete(sym);
+    const tag = document.querySelector(`.sym-tag[data-sym="${sym}"]`);
+    if (tag) tag.classList.remove("sel");
+    renderPills();
+  }
+
+  function clearAll() {
+    selected.clear();
+    document.querySelectorAll(".sym-tag.sel").forEach(t => t.classList.remove("sel"));
+    renderPills();
+    document.getElementById("results").style.display     = "none";
+    document.getElementById("placeholder").style.display = "block";
+    document.getElementById("errBox").style.display      = "none";
+  }
+
+  // Predict
+  async function predict() {
+    const errBox = document.getElementById("errBox");
+    errBox.style.display = "none";
+
+    if (!selected.size) {
+      errBox.textContent = "Please select at least one symptom before predicting.";
+      errBox.style.display = "block";
+      return;
+    }
+
+    document.getElementById("spinner").style.display     = "block";
+    document.getElementById("results").style.display     = "none";
+    document.getElementById("placeholder").style.display = "none";
+    document.getElementById("predictBtn").disabled       = true;
+
+    try {
+      const res  = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symptoms: [...selected] }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderResults(data);
+    } catch (e) {
+      errBox.textContent     = "Error: " + e.message;
+      errBox.style.display   = "block";
+      document.getElementById("placeholder").style.display = "block";
+    } finally {
+      document.getElementById("spinner").style.display   = "none";
+      document.getElementById("predictBtn").disabled     = false;
+    }
+  }
+
+  function renderResults(d) {
+    document.getElementById("diseaseName").textContent = d.disease;
+    document.getElementById("confBadge").textContent   = `Confidence: ${d.confidence}%`;
+    document.getElementById("descText").textContent    = d.description;
+
+    const sb = document.getElementById("sevBadge");
+    sb.textContent = `⚡ Severity: ${d.severity_label} (Score: ${d.severity_score})`;
+    sb.className   = `sev-badge sev-${d.severity_label}`;
+
+    function makeTags(id, items, cls) {
+      const c = document.getElementById(id);
+      c.innerHTML = "";
+      (items || []).forEach(item => {
+        const t = document.createElement("span");
+        t.className   = `itag ${cls}`;
+        t.textContent = item;
+        c.appendChild(t);
+      });
+    }
+    makeTags("precTags", d.precautions, "t-prec");
+    makeTags("medTags",  d.medications, "t-med");
+    makeTags("dietTags", d.diet,        "t-diet");
+    document.getElementById("workoutText").textContent = d.workout;
+
+    const al = document.getElementById("altList");
+    al.innerHTML = "";
+    d.alternatives.forEach(alt => {
+      al.innerHTML += `
+        <div class="alt-row">
+          <div class="alt-name">${alt.disease}</div>
+          <div class="alt-bar"><div class="alt-fill" style="width:${alt.prob}%"></div></div>
+          <div class="alt-prob">${alt.prob}%</div>
+        </div>`;
+    });
+
+    document.getElementById("results").style.display     = "block";
+    document.getElementById("placeholder").style.display = "none";
+    document.getElementById("results").scrollIntoView({ behavior:"smooth", block:"start" });
+  }
+</script>
+
+</body>
+</html>
